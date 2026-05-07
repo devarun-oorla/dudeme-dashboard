@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dudeme Live Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0d10;
+    --surface: #111418;
+    --card: #161b22;
+    --border: #21262d;
+    --accent: #00c896;
+    --accent2: #3b82f6;
+    --accent3: #f59e0b;
+    --accent4: #ef4444;
+    --text-primary: #e6edf3;
+    --text-secondary: #8b949e;
+    --text-muted: #484f58;
+    --amazon: #ff9900;
+    --positive: #00c896;
+    --negative: #ef4444;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { background: var(--bg); color: var(--text-primary); font-family: 'DM Sans', sans-serif; font-size: 14px; min-height: 100vh; }
+  .header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 2rem; position: sticky; top: 0; z-index: 100; display: flex; align-items: center; justify-content: space-between; height: 60px; }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand-dot { width: 10px; height: 10px; background: var(--accent); border-radius: 50%; animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.6;transform:scale(1.3)} }
+  .brand-name { font-family: 'DM Serif Display'; font-size: 20px; letter-spacing: .02em; }
+  .live-badge { background: rgba(0,200,150,.12); border: 1px solid rgba(0,200,150,.3); color: var(--accent); font-size: 11px; font-weight: 600; letter-spacing: .08em; padding: 3px 10px; border-radius: 20px; text-transform: uppercase; }
+  .header-right { color: var(--text-secondary); font-size: 12px; }
+  .nav-tabs { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 2rem; display: flex; gap: 0; overflow-x: auto; }
+  .nav-tab { padding: 14px 20px; font-size: 13px; font-weight: 500; color: var(--text-secondary); cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap; transition: all .2s; user-select: none; }
+  .nav-tab:hover { color: var(--text-primary); }
+  .nav-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .page { display: none; padding: 2rem; animation: fadeIn .3s ease; }
+  .page.active { display: block; }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+  .grid-4 { display: grid; grid-template-columns: repeat(4,1fr); gap: 1rem; margin-bottom: 1.5rem; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3,1fr); gap: 1.5rem; margin-bottom: 1.5rem; }
+  .grid-12 { display: grid; grid-template-columns: 1fr 2fr; gap: 1.5rem; margin-bottom: 1.5rem; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem 1.5rem; }
+  .card-title { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 1rem; }
+  .kpi { padding: 1.25rem 1.5rem; }
+  .kpi-label { font-size: 11px; color: var(--text-secondary); font-weight: 500; letter-spacing: .05em; text-transform: uppercase; margin-bottom: 8px; }
+  .kpi-value { font-family: 'JetBrains Mono'; font-size: 26px; font-weight: 600; line-height: 1; margin-bottom: 6px; }
+  .kpi-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 20px; }
+  .kpi-badge.pos { background: rgba(0,200,150,.12); color: var(--positive); }
+  .kpi-badge.neg { background: rgba(239,68,68,.12); color: var(--negative); }
+  .kpi-sub { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+  .kpi-accent { border-top: 2px solid var(--accent); }
+  .kpi-accent2 { border-top: 2px solid var(--accent2); }
+  .kpi-accent3 { border-top: 2px solid var(--accent3); }
+  .kpi-accent4 { border-top: 2px solid var(--accent4); }
+  .section-title { font-family: 'DM Serif Display'; font-size: 18px; color: var(--text-primary); margin-bottom: 1rem; display: flex; align-items: center; gap: 10px; }
+  .section-title::after { content:''; flex:1; height:1px; background: var(--border); }
+  .chart-wrap { position: relative; height: 260px; }
+  .chart-wrap-sm { position: relative; height: 200px; }
+  .chart-wrap-lg { position: relative; height: 320px; }
+  .data-table { width: 100%; border-collapse: collapse; }
+  .data-table th { font-size: 10px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--text-muted); padding: 8px 12px; text-align: left; border-bottom: 1px solid var(--border); }
+  .data-table td { padding: 10px 12px; font-size: 13px; color: var(--text-secondary); border-bottom: 1px solid rgba(255,255,255,.04); }
+  .data-table tr:hover td { background: rgba(255,255,255,.02); }
+  .data-table td.num { font-family: 'JetBrains Mono'; font-size: 12px; }
+  .data-table td.pos { color: var(--positive); }
+  .data-table td.neg { color: var(--negative); }
+  .data-table td.strong { color: var(--text-primary); font-weight: 600; }
+  .progress-row { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+  .progress-label { font-size: 12px; color: var(--text-secondary); min-width: 100px; }
+  .progress-bar-bg { flex: 1; height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+  .progress-bar-fill { height: 100%; border-radius: 3px; }
+  .progress-val { font-family: 'JetBrains Mono'; font-size: 11px; color: var(--text-muted); min-width: 70px; text-align: right; }
+  .year-btns { display: flex; gap: 8px; margin-bottom: 1.5rem; }
+  .year-btn { padding: 6px 16px; border-radius: 20px; border: 1px solid var(--border); font-size: 12px; font-weight: 500; cursor: pointer; background: transparent; color: var(--text-secondary); transition: all .2s; }
+  .year-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .year-btn.active { background: var(--accent); border-color: var(--accent); color: #000; font-weight: 600; }
+  .divider { border: none; border-top: 1px solid var(--border); margin: 1.5rem 0; }
+  .stock-item { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,.04); }
+  .stock-item:last-child { border-bottom: none; }
+  .stock-name { font-size: 13px; color: var(--text-primary); }
+  .stock-val { font-family: 'JetBrains Mono'; font-size: 13px; color: var(--text-secondary); }
+  .stock-bar-wrap { flex: 1; margin: 0 16px; height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; }
+  .stock-bar { height: 100%; border-radius: 2px; }
+  @media(max-width:1024px) { .grid-4{grid-template-columns:repeat(2,1fr)} .grid-3{grid-template-columns:1fr 1fr} .grid-12{grid-template-columns:1fr} }
+  @media(max-width:640px) { .grid-2,.grid-3,.grid-4{grid-template-columns:1fr} .page{padding:1rem} }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="brand">
+    <div class="brand-dot"></div>
+    <span class="brand-name">Dudeme</span>
+    <span class="live-badge">Live</span>
+  </div>
+  <div class="header-right" id="lastUpdated"></div>
+</header>
+
+<nav class="nav-tabs">
+  <div class="nav-tab active" data-page="overview" onclick="showPage('overview',this)">Overview</div>
+  <div class="nav-tab" data-page="amazon" onclick="showPage('amazon',this)">Amazon P&amp;L</div>
+  <div class="nav-tab" data-page="website" onclick="showPage('website',this)">Website P&amp;L</div>
+  <div class="nav-tab" data-page="stock" onclick="showPage('stock',this)">Stock</div>
+</nav>
+
+<!-- OVERVIEW -->
+<div id="page-overview" class="page active">
+  <div class="grid-4">
+    <div class="card kpi kpi-accent">
+      <div class="kpi-label">Total Revenue (All Time)</div>
+      <div class="kpi-value" style="color:var(--accent)">&#8377;5.43Cr</div>
+      <div class="kpi-sub">Amazon + Website combined</div>
+    </div>
+    <div class="card kpi kpi-accent2">
+      <div class="kpi-label">Net P/L (All Time)</div>
+      <div class="kpi-value" style="color:var(--accent2)">&#8377;63.0L</div>
+      <span class="kpi-badge pos">&#8593; Profitable</span>
+    </div>
+    <div class="card kpi kpi-accent3">
+      <div class="kpi-label">Total Stock Value</div>
+      <div class="kpi-value" style="color:var(--accent3)">&#8377;23.2L</div>
+      <div class="kpi-sub">Across all product categories</div>
+    </div>
+    <div class="card kpi kpi-accent4">
+      <div class="kpi-label">Avg Return Rate</div>
+      <div class="kpi-value" style="color:var(--accent4)">23.1%</div>
+      <div class="kpi-sub">Amazon channel avg</div>
+    </div>
+  </div>
+  <div class="section-title">Year-on-Year Performance</div>
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Amazon &#8212; Net P/L by Year</div>
+      <div class="chart-wrap"><canvas id="co-apl"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Channel Revenue Comparison</div>
+      <div class="chart-wrap"><canvas id="co-ch"></canvas></div>
+    </div>
+  </div>
+  <div class="section-title">Product Mix</div>
+  <div class="grid-3">
+    <div class="card">
+      <div class="card-title">Amazon &#8212; Unit Mix 2025</div>
+      <div class="chart-wrap-sm"><canvas id="co-am"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Website &#8212; Unit Mix 2025</div>
+      <div class="chart-wrap-sm"><canvas id="co-wm"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Stock Inventory Highlights</div>
+      <div style="padding-top:8px">
+        <div class="stock-item"><span class="stock-name">Hoodie</span><div class="stock-bar-wrap"><div class="stock-bar" style="width:39%;background:var(--accent)"></div></div><span class="stock-val">&#8377;9,08,210</span></div>
+        <div class="stock-item"><span class="stock-name">Stickers</span><div class="stock-bar-wrap"><div class="stock-bar" style="width:15%;background:var(--accent3)"></div></div><span class="stock-val">&#8377;3,58,910</span></div>
+        <div class="stock-item"><span class="stock-name">RTO Value</span><div class="stock-bar-wrap"><div class="stock-bar" style="width:16%;background:var(--accent4)"></div></div><span class="stock-val">&#8377;3,78,010</span></div>
+        <div class="stock-item"><span class="stock-name">Half Sleeve</span><div class="stock-bar-wrap"><div class="stock-bar" style="width:9%;background:var(--accent2)"></div></div><span class="stock-val">&#8377;2,03,250</span></div>
+        <div class="stock-item"><span class="stock-name">Oversized</span><div class="stock-bar-wrap"><div class="stock-bar" style="width:7%;background:#8b5cf6"></div></div><span class="stock-val">&#8377;1,70,850</span></div>
+        <div class="stock-item"><span class="stock-name">Others</span><div class="stock-bar-wrap"><div class="stock-bar" style="width:14%;background:var(--text-muted)"></div></div><span class="stock-val">&#8377;2,97,384</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- AMAZON -->
+<div id="page-amazon" class="page">
+  <div class="year-btns">
+    <button class="year-btn" onclick="setAmazonYear(2023)">2023</button>
+    <button class="year-btn active" onclick="setAmazonYear(2024)">2024</button>
+    <button class="year-btn" onclick="setAmazonYear(2025)">2025</button>
+  </div>
+  <div class="grid-4" id="amazon-kpis"></div>
+  <div class="section-title">Monthly Performance</div>
+  <div class="card" style="margin-bottom:1.5rem">
+    <div class="card-title">Revenue vs Net Revenue vs Total Expenses (&#8377;)</div>
+    <div class="chart-wrap-lg"><canvas id="ca-monthly"></canvas></div>
+  </div>
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Gross P/L vs Net P/L (&#8377;)</div>
+      <div class="chart-wrap"><canvas id="ca-pl"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Unit Sales by Product Type</div>
+      <div class="chart-wrap"><canvas id="ca-units"></canvas></div>
+    </div>
+  </div>
+  <div class="section-title">Monthly Breakdown Table</div>
+  <div class="card">
+    <div style="overflow-x:auto">
+      <table class="data-table">
+        <thead><tr><th>Month</th><th>Units</th><th>Revenue</th><th>Returns</th><th>Net Revenue</th><th>Total Expenses</th><th>Gross P/L</th><th>Net P/L</th><th>ASP</th></tr></thead>
+        <tbody id="amazon-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- WEBSITE -->
+<div id="page-website" class="page">
+  <div class="year-btns">
+    <button class="year-btn" onclick="setWebYear(2024)">2024</button>
+    <button class="year-btn active" onclick="setWebYear(2025)">2025</button>
+  </div>
+  <div class="grid-4" id="web-kpis"></div>
+  <div class="section-title">Monthly Performance</div>
+  <div class="card" style="margin-bottom:1.5rem">
+    <div class="card-title">Revenue vs Net Revenue vs Expenses (&#8377;)</div>
+    <div class="chart-wrap-lg"><canvas id="cw-monthly"></canvas></div>
+  </div>
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Gross P/L vs Net P/L (&#8377;)</div>
+      <div class="chart-wrap"><canvas id="cw-pl"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Monthly Units Sold</div>
+      <div class="chart-wrap"><canvas id="cw-units"></canvas></div>
+    </div>
+  </div>
+  <div class="section-title">Monthly Breakdown Table</div>
+  <div class="card">
+    <div style="overflow-x:auto">
+      <table class="data-table">
+        <thead><tr><th>Month</th><th>Units</th><th>Revenue</th><th>Returns</th><th>Net Revenue</th><th>Total Expenses</th><th>Gross P/L</th><th>Net P/L</th></tr></thead>
+        <tbody id="web-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- STOCK -->
+<div id="page-stock" class="page">
+  <div class="grid-4">
+    <div class="card kpi kpi-accent"><div class="kpi-label">Total Inventory Value</div><div class="kpi-value" style="color:var(--accent)">&#8377;23.2L</div><div class="kpi-sub">All categories</div></div>
+    <div class="card kpi kpi-accent2"><div class="kpi-label">Hoodie Stock</div><div class="kpi-value" style="color:var(--accent2)">&#8377;9.1L</div><span class="kpi-badge pos">39.2% of total</span></div>
+    <div class="card kpi kpi-accent3"><div class="kpi-label">RTO Value</div><div class="kpi-value" style="color:var(--accent3)">&#8377;3.8L</div><div class="kpi-sub">Return-to-origin</div></div>
+    <div class="card kpi kpi-accent4"><div class="kpi-label">Stickers Value</div><div class="kpi-value" style="color:var(--accent4)">&#8377;3.6L</div><div class="kpi-sub">15.5% of total</div></div>
+  </div>
+  <div class="section-title">Stock Value Distribution</div>
+  <div class="grid-12">
+    <div class="card">
+      <div class="card-title">By Category</div>
+      <div style="position:relative;height:340px"><canvas id="cs-pie"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Inventory Breakdown</div>
+      <div style="padding-top:4px">
+        <div class="progress-row"><span class="progress-label">Hoodie</span><div class="progress-bar-bg"><div class="progress-bar-fill" style="width:39.2%;background:var(--accent)"></div></div><span class="progress-val">&#8377;9,08,210</span></div>
+        <div class="progress-row"><span class="progress-label">RTO Value</span><div class="progress-bar-bg"><div class="progress-bar-fill" style="width:16.3%;background:var(--accent4)"></div></div><span class="progress-val">&#8377;3,78,010</span></div>
+        <div class="progress-row"><span class="progress-label">Stickers</span><div class="progress-bar-bg"><div class="progress-bar-fill" style="width:15.5%;background:var(--accent3)"></div></div><span class="progress-val">&#8377;3,58,910</span></div>
+        <div class="progress-row"><span class="progress-label">Half Sleeve</span><div class="progress-bar-bg"><div class="progress-bar-fill" style="width:8.8%;background:var(--accent2)"></div></div><span class="progress-val">&#8377;2,03,250</span></div>
+        <div class="progress-row"><span class="progress-label">Oversized</span><div class="progress-bar-bg"><div class="progress-bar-fill" style="width:7.4%;background:#8b5cf6"></div></div><span class="progress-val">&#8377;1,70,850</span></div>
+        <div class="progress-row"><span class="progress-label">Polo</span><div class="progress-bar-bg"><div class="progress-bar-fill" style="width:1.3%;background:#ec4899"></div></div><span class="progress-val">&#8377;29,100</span></div>
+        <div class="progress-row"><span class="progress-label">Shirts</span><div class="progress-bar-bg"><div class="progress-bar-fill" style="width:2.3%;background:#14b8a6"></div></div><span class="progress-val">&#8377;53,960</span></div>
+        <div class="progress-row"><span class="progress-label">Sweat Shirt</span><div class="progress-bar-bg"><div class="progress-bar-fill" style="width:1.7%;background:#f97316"></div></div><span class="progress-val">&#8377;40,425</span></div>
+        <div class="progress-row"><span class="progress-label">Crop Top</span><div class="progress-bar-bg"><div class="progress-bar-fill" style="width:1.7%;background:#64748b"></div></div><span class="progress-val">&#8377;39,800</span></div>
+        <div class="progress-row"><span class="progress-label">Full Sleeve</span><div class="progress-bar-bg"><div class="progress-bar-fill" style="width:1.5%;background:#a78bfa"></div></div><span class="progress-val">&#8377;34,680</span></div>
+        <div class="progress-row"><span class="progress-label">Others</span><div class="progress-bar-bg"><div class="progress-bar-fill" style="width:4%;background:var(--text-muted)"></div></div><span class="progress-val">&#8377;1,04,329</span></div>
+      </div>
+      <hr class="divider">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <span style="font-size:13px;color:var(--text-secondary)">Total Inventory Value</span>
+        <span style="font-family:'JetBrains Mono';font-size:18px;color:var(--accent);font-weight:600">&#8377;23,17,614</span>
+      </div>
+    </div>
+  </div>
+  <div class="section-title">Full Inventory Table</div>
+  <div class="card">
+    <table class="data-table">
+      <thead><tr><th>#</th><th>Product</th><th>Stock Value (&#8377;)</th><th>% of Total</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td class="strong">Hoodie</td><td class="num pos">9,08,210</td><td class="num">39.2%</td></tr>
+        <tr><td>2</td><td class="strong">RTO Value</td><td class="num neg">3,78,010</td><td class="num">16.3%</td></tr>
+        <tr><td>3</td><td class="strong">Stickers Value</td><td class="num">3,58,910</td><td class="num">15.5%</td></tr>
+        <tr><td>4</td><td class="strong">Half Sleeve</td><td class="num">2,03,250</td><td class="num">8.8%</td></tr>
+        <tr><td>5</td><td class="strong">Oversized</td><td class="num">1,70,850</td><td class="num">7.4%</td></tr>
+        <tr><td>6</td><td class="strong">Shirts</td><td class="num">53,960</td><td class="num">2.3%</td></tr>
+        <tr><td>7</td><td class="strong">Polo</td><td class="num">29,100</td><td class="num">1.3%</td></tr>
+        <tr><td>8</td><td class="strong">Sweat Shirt</td><td class="num">40,425</td><td class="num">1.7%</td></tr>
+        <tr><td>9</td><td class="strong">Crop Top</td><td class="num">39,800</td><td class="num">1.7%</td></tr>
+        <tr><td>10</td><td class="strong">Full Sleeve</td><td class="num">34,680</td><td class="num">1.5%</td></tr>
+        <tr><td>11</td><td class="strong">Women's T-Shirt</td><td class="num">19,388</td><td class="num">0.8%</td></tr>
+        <tr><td>12</td><td class="strong">T-Shirt Dress</td><td class="num">16,833</td><td class="num">0.7%</td></tr>
+        <tr><td>13</td><td class="strong">Crop Hoodie</td><td class="num">16,120</td><td class="num">0.7%</td></tr>
+        <tr><td>14</td><td class="strong">Accessories</td><td class="num">15,296</td><td class="num">0.7%</td></tr>
+        <tr><td>15</td><td class="strong">Plus Size T-Shirts</td><td class="num">12,956</td><td class="num">0.6%</td></tr>
+        <tr><td>16</td><td class="strong">Crop Knot Top</td><td class="num">10,548</td><td class="num">0.5%</td></tr>
+        <tr><td>17</td><td class="strong">Kids T-Shirt</td><td class="num">9,278</td><td class="num">0.4%</td></tr>
+        <tr style="background:rgba(0,200,150,.05)">
+          <td colspan="2" style="font-weight:600;color:var(--text-primary);font-size:13px">TOTAL</td>
+          <td class="num pos" style="font-weight:600;font-size:14px">23,17,614</td>
+          <td class="num" style="font-weight:600">100%</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+const MONTHS = ['Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec','Jan','Feb','Mar'];
+const AMAZON = {
+  2023: { months: MONTHS, units:[466,468,625,1087,787,1074,1882,1941,2116,1073,696,669], revenue:[235819,309102,459308,901851,706102,929954,1618044,1816461,2031016,1023653,541273,436405], returns:[36904,60274,89306,124979,127214,177523,341331,537746,534331,292446,132388,100478], netRev:[198915,248828,370002,776872,578888,752431,1276713,1278715,1496685,731207,408885,335927], expenses:[234490,264454,393360,800006,617084,831986,1449765,1540423,1700671,912599,476781,411350], grossPL:[-35575,-15626,-23358,-23134,-38196,-79555,-173052,-261708,-203986,-181392,-67896,-75423], netPL:[-21815,6654,1762,25426,12604,-10955,-41372,-36828,3374,-80632,-23136,-41063], asp:[506,660,735,830,897,866,860,936,960,954,778,652], tshirts:[430,337,344,309,282,323,357,191,246,168,288,419], oversized:[25,61,47,67,31,64,53,38,26,19,35,29], hoodies:[11,70,234,711,474,687,1472,1712,1844,886,373,221] },
+  2024: { months:[...MONTHS,'Apr'], units:[551,751,818,1855,1974,1882,3219,2947,3921,1612,942,1423,1339], revenue:[383440,489553,544127,1475575,1615106,1509837,2611624,2712370,3636291,1442595,723566,1034219,955387], returns:[75962,91757,102518,274477,424412,264584,595935,648804,1231191,533245,198180,212073,241361], netRev:[307478,397796,441609,1201098,1190694,1245253,2015689,2063567,2405100,909350,525386,822146,714026], expenses:[317976,388276,404053,1184129,1244468,1110854,2071967,1902884,2607738,1066506,571812,769468,751787], grossPL:[-10498,9520,37556,16969,-53774,134398,-56278,160683,-202638,-157157,-46426,52678,-37760], netPL:[14082,37700,72816,114869,96226,225998,165447,391283,233852,32823,21854,124458,41540], asp:[696,652,665,795,818,802,811,920,927,895,768,727,714], tshirts:[344,493,440,459,434,423,586,363,228,184,251,536,531], oversized:[32,66,161,292,264,351,307,166,198,180,207,335,363], hoodies:[175,192,217,1104,1276,1108,2326,2418,3495,1248,484,552,445] },
+  2025: { months: MONTHS, units:[1339,1495,1578,2583,2211,2187,2765,3870,5135,3612,1101,722], revenue:[955387,1129528,1193361,2057949,1809802,1789620,2430036,3369461,4164501,2859946,834603,521053], returns:[241361,215835,244478,426773,380540,301223,490416,685248,976158,947087,267438,131447], netRev:[714026,913693,948883,1631175,1429262,1488397,1939620,2684213,3188343,1912859,567165,389606], expenses:[751787,944016,996887,1681186,1478378,1454247,1942058,2008393,2961440,2192925,766553,420057], grossPL:[-37760,-30323,-48003,-50011,-49116,34150,-2439,675820,226903,-280066,-199388,-30451], netPL:[41540,42347,34797,98269,87074,144060,178061,1120680,843073,264574,-39838,75879], asp:[714,756,756,797,819,818,879,871,811,792,758,722], tshirts:[531,424,432,575,431,353,240,188,289,610,253,241], oversized:[363,374,405,506,296,287,204,136,346,520,159,171], hoodies:[445,697,741,1502,1484,1547,2321,3546,4500,2482,689,310] }
+};
+const WEBSITE = {
+  2024: { months:['Jun','Jul','Aug','Sep','Oct','Nov','Dec','Jan','Feb','Mar','Apr'], units:[541,906,1021,829,1508,792,2342,2128,874,1248,712], revenue:[302121,591093,728510,656998,1189339,366558,1836606,1818258,667108,1043110,598442], returns:[5485,52047,85323,92215,108545,27126,52576,477850,141366,283693,128425], netRev:[296636,539046,643187,564783,1080794,339432,1784030,1340408,525743,759417,470017], expenses:[201155,390387,479713,419613,693041,376639,1235795,1242677,491184,682018,385444], grossPL:[95481,148659,163474,145170,387753,-37207,548235,97731,34559,77399,84573], netPL:[97121,166059,191434,175235,426523,-26707,566595,263401,79559,168909,123313] },
+  2025: { months:['May','Jun','Jul','Aug','Sep','Oct','Nov','Dec','Jan','Feb','Mar'], units:[1248,878,1407,1334,1151,1708,1280,1697,1982,322,307], revenue:[1129431,782281,1219562,1043789,977669,1436936,1129802,1339058,1482849,358944,213018], returns:[309174,147248,218503,37535,54997,52439,97376,31046,38017,42048,42048], netRev:[820257,635033,1001058,1006254,922672,1384497,1032426,1308012,1444832,316896,170970], expenses:[743052,556371,861995,735618,646234,911579,769246,1044336,1089959,269546,168339], grossPL:[77205,78662,139063,270635,276438,472918,263180,263676,354873,47350,2631], netPL:[162845,125392,209593,283885,293138,488918,273310,272766,365933,61270,9501] }
+};
+
+Chart.defaults.color='#8b949e'; Chart.defaults.borderColor='#21262d'; Chart.defaults.font.family='DM Sans';
+const ci={};
+function dc(id){if(ci[id]){ci[id].destroy();delete ci[id];}}
+function fmt(n){const a=Math.abs(n);const s=n<0?'-':'';if(a>=1e7)return s+'&#8377;'+(a/1e7).toFixed(2)+'Cr';if(a>=1e5)return s+'&#8377;'+(a/1e5).toFixed(1)+'L';return s+'&#8377;'+a.toLocaleString('en-IN');}
+function fmtK(n){const a=Math.abs(n);if(a>=1e5)return (n/1e5).toFixed(1)+'L';if(a>=1e3)return (n/1e3).toFixed(0)+'K';return n;}
+const mkOpts=(cb)=>({responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{boxWidth:10,padding:14}},tooltip:{callbacks:{label:cb||undefined}}},scales:{y:{grid:{color:'rgba(255,255,255,.05)'},ticks:{callback:v=>fmtK(v)}},x:{grid:{display:false}}}});
+
+// Overview
+function buildOverview(){
+  dc('co-apl'); ci['co-apl']=new Chart(document.getElementById('co-apl'),{type:'bar',data:{labels:['2023','2024','2025'],datasets:[{label:'Net P/L',data:[-164918,1572947,2890515],backgroundColor:['rgba(239,68,68,.7)','rgba(0,200,150,.7)','rgba(0,200,150,.95)'],borderRadius:6}]},options:{...mkOpts(c=>fmt(c.raw)),plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>fmt(c.raw)}}}}});
+  dc('co-ch'); ci['co-ch']=new Chart(document.getElementById('co-ch'),{type:'bar',data:{labels:['2023','2024','2025'],datasets:[{label:'Amazon',data:[11008988,19133691,23115247],backgroundColor:'rgba(255,153,0,.75)',borderRadius:4},{label:'Website',data:[0,9798142,11113338],backgroundColor:'rgba(59,130,246,.75)',borderRadius:4}]},options:mkOpts(c=>c.dataset.label+': '+fmt(c.raw))});
+  const a25=AMAZON[2025]; const tT=a25.tshirts.reduce((a,b)=>a+b,0),tO=a25.oversized.reduce((a,b)=>a+b,0),tH=a25.hoodies.reduce((a,b)=>a+b,0);
+  const dnut=(id,data)=>({type:'doughnut',data:{labels:['T-Shirts','Oversized','Hoodies'],datasets:[{data,backgroundColor:['rgba(59,130,246,.85)','rgba(245,158,11,.85)','rgba(0,200,150,.85)'],borderWidth:0,hoverOffset:4}]},options:{responsive:true,maintainAspectRatio:false,cutout:'62%',plugins:{legend:{position:'bottom',labels:{boxWidth:10,padding:10,font:{size:11}}}}}});
+  dc('co-am'); ci['co-am']=new Chart(document.getElementById('co-am'),dnut('co-am',[tT,tO,tH]));
+  const w25=WEBSITE[2025]; const wU=w25.units.reduce((a,b)=>a+b,0);
+  dc('co-wm'); ci['co-wm']=new Chart(document.getElementById('co-wm'),dnut('co-wm',[Math.round(wU*.115),Math.round(wU*.125),Math.round(wU*.755)]));
+}
+
+// Amazon
+let curA=2024;
+function setAmazonYear(y){
+  curA=y;
+  document.querySelectorAll('#page-amazon .year-btn').forEach((b,i)=>b.classList.toggle('active',[2023,2024,2025][i]===y));
+  buildAmazon();
+}
+function buildAmazon(){
+  const d=AMAZON[curA];
+  const sum=arr=>arr.reduce((a,b)=>a+b,0);
+  const tRev=sum(d.revenue),tNR=sum(d.netRev),tNPL=sum(d.netPL),tU=sum(d.units),tRet=sum(d.returns),tExp=sum(d.expenses),tGPL=sum(d.grossPL);
+  const retPct=(tRet/tRev*100).toFixed(1);
+  const avgASP=(sum(d.asp)/d.asp.length).toFixed(0);
+  document.getElementById('amazon-kpis').innerHTML=`
+    <div class="card kpi kpi-accent"><div class="kpi-label">Total Revenue ${curA}</div><div class="kpi-value" style="color:var(--accent)">${fmt(tRev)}</div><div class="kpi-sub">${tU.toLocaleString()} units sold</div></div>
+    <div class="card kpi kpi-accent2"><div class="kpi-label">Net Revenue</div><div class="kpi-value" style="color:var(--accent2)">${fmt(tNR)}</div><div class="kpi-sub">After returns & cancellations</div></div>
+    <div class="card kpi ${tNPL>=0?'kpi-accent':'kpi-accent4'}"><div class="kpi-label">Net P/L</div><div class="kpi-value" style="color:${tNPL>=0?'var(--positive)':'var(--negative)'}">${fmt(tNPL)}</div><span class="kpi-badge ${tNPL>=0?'pos':'neg'}">${tNPL>=0?'&#8593; Profit':'&#8595; Loss'}</span></div>
+    <div class="card kpi kpi-accent3"><div class="kpi-label">Return Rate / ASP</div><div class="kpi-value" style="color:var(--accent3)">${retPct}%</div><div class="kpi-sub">Avg ASP &#8377;${parseInt(avgASP).toLocaleString()}</div></div>`;
+  const lo={...mkOpts(c=>c.dataset.label+': '+fmt(c.raw))};
+  dc('ca-monthly'); ci['ca-monthly']=new Chart(document.getElementById('ca-monthly'),{type:'line',data:{labels:d.months,datasets:[{label:'Revenue',data:d.revenue,borderColor:'#ff9900',backgroundColor:'rgba(255,153,0,.07)',fill:true,tension:.4,pointRadius:3},{label:'Net Revenue',data:d.netRev,borderColor:'#00c896',backgroundColor:'rgba(0,200,150,.06)',fill:true,tension:.4,pointRadius:3},{label:'Total Expenses',data:d.expenses,borderColor:'#ef4444',borderDash:[4,3],tension:.4,pointRadius:2}]},options:lo});
+  dc('ca-pl'); ci['ca-pl']=new Chart(document.getElementById('ca-pl'),{type:'bar',data:{labels:d.months,datasets:[{label:'Gross P/L',data:d.grossPL,backgroundColor:d.grossPL.map(v=>v>=0?'rgba(0,200,150,.45)':'rgba(239,68,68,.45)'),borderRadius:3},{label:'Net P/L',data:d.netPL,backgroundColor:d.netPL.map(v=>v>=0?'rgba(0,200,150,.9)':'rgba(239,68,68,.9)'),borderRadius:3}]},options:lo});
+  dc('ca-units'); ci['ca-units']=new Chart(document.getElementById('ca-units'),{type:'bar',data:{labels:d.months,datasets:[{label:'T-Shirts',data:d.tshirts,backgroundColor:'rgba(59,130,246,.85)',borderRadius:3,stack:'u'},{label:'Oversized',data:d.oversized,backgroundColor:'rgba(245,158,11,.85)',borderRadius:3,stack:'u'},{label:'Hoodies',data:d.hoodies,backgroundColor:'rgba(0,200,150,.85)',borderRadius:3,stack:'u'}]},options:{...mkOpts(),scales:{y:{stacked:true,grid:{color:'rgba(255,255,255,.05)'}},x:{stacked:true,grid:{display:false}}}}});
+  document.getElementById('amazon-tbody').innerHTML=d.months.map((m,i)=>`<tr><td class="strong">${m}</td><td class="num">${d.units[i].toLocaleString()}</td><td class="num">&#8377;${(d.revenue[i]/1e5).toFixed(1)}L</td><td class="num neg">&#8377;${(d.returns[i]/1e5).toFixed(1)}L</td><td class="num">&#8377;${(d.netRev[i]/1e5).toFixed(1)}L</td><td class="num">&#8377;${(d.expenses[i]/1e5).toFixed(1)}L</td><td class="num ${d.grossPL[i]>=0?'pos':'neg'}">${fmt(d.grossPL[i])}</td><td class="num ${d.netPL[i]>=0?'pos':'neg'}">${fmt(d.netPL[i])}</td><td class="num">&#8377;${d.asp[i]}</td></tr>`).join('')+`<tr style="background:rgba(0,200,150,.05)"><td class="strong">Total</td><td class="num strong">${tU.toLocaleString()}</td><td class="num strong">${fmt(tRev)}</td><td class="num neg">${fmt(tRet)}</td><td class="num strong">${fmt(tNR)}</td><td class="num">${fmt(tExp)}</td><td class="num ${tGPL>=0?'pos':'neg'}">${fmt(tGPL)}</td><td class="num ${tNPL>=0?'pos':'neg'} strong">${fmt(tNPL)}</td><td class="num">—</td></tr>`;
+}
+
+// Website
+let curW=2025;
+function setWebYear(y){
+  curW=y;
+  document.querySelectorAll('#page-website .year-btn').forEach((b,i)=>b.classList.toggle('active',[2024,2025][i]===y));
+  buildWeb();
+}
+function buildWeb(){
+  const d=WEBSITE[curW];
+  const sum=arr=>arr.reduce((a,b)=>a+b,0);
+  const tRev=sum(d.revenue),tNR=sum(d.netRev),tNPL=sum(d.netPL),tU=sum(d.units),tRet=sum(d.returns),tExp=sum(d.expenses),tGPL=sum(d.grossPL);
+  const retPct=(tRet/tRev*100).toFixed(1);
+  document.getElementById('web-kpis').innerHTML=`
+    <div class="card kpi kpi-accent2"><div class="kpi-label">Total Revenue ${curW}</div><div class="kpi-value" style="color:var(--accent2)">${fmt(tRev)}</div><div class="kpi-sub">${tU.toLocaleString()} units sold</div></div>
+    <div class="card kpi kpi-accent"><div class="kpi-label">Net Revenue</div><div class="kpi-value" style="color:var(--accent)">${fmt(tNR)}</div><div class="kpi-sub">After returns</div></div>
+    <div class="card kpi kpi-accent"><div class="kpi-label">Net P/L</div><div class="kpi-value" style="color:var(--positive)">${fmt(tNPL)}</div><span class="kpi-badge pos">&#8593; Profitable</span></div>
+    <div class="card kpi kpi-accent3"><div class="kpi-label">Return Rate</div><div class="kpi-value" style="color:var(--accent3)">${retPct}%</div><div class="kpi-sub">Returns / Revenue</div></div>`;
+  const lo={...mkOpts(c=>c.dataset.label+': '+fmt(c.raw))};
+  dc('cw-monthly'); ci['cw-monthly']=new Chart(document.getElementById('cw-monthly'),{type:'line',data:{labels:d.months,datasets:[{label:'Revenue',data:d.revenue,borderColor:'#3b82f6',backgroundColor:'rgba(59,130,246,.07)',fill:true,tension:.4,pointRadius:3},{label:'Net Revenue',data:d.netRev,borderColor:'#00c896',backgroundColor:'rgba(0,200,150,.06)',fill:true,tension:.4,pointRadius:3},{label:'Total Expenses',data:d.expenses,borderColor:'#ef4444',borderDash:[4,3],tension:.4,pointRadius:2}]},options:lo});
+  dc('cw-pl'); ci['cw-pl']=new Chart(document.getElementById('cw-pl'),{type:'bar',data:{labels:d.months,datasets:[{label:'Gross P/L',data:d.grossPL,backgroundColor:d.grossPL.map(v=>v>=0?'rgba(59,130,246,.5)':'rgba(239,68,68,.5)'),borderRadius:3},{label:'Net P/L',data:d.netPL,backgroundColor:d.netPL.map(v=>v>=0?'rgba(59,130,246,.9)':'rgba(239,68,68,.9)'),borderRadius:3}]},options:lo});
+  dc('cw-units'); ci['cw-units']=new Chart(document.getElementById('cw-units'),{type:'bar',data:{labels:d.months,datasets:[{label:'Units Sold',data:d.units,backgroundColor:'rgba(59,130,246,.75)',borderRadius:4}]},options:{...mkOpts(),plugins:{legend:{display:false}}}});
+  document.getElementById('web-tbody').innerHTML=d.months.map((m,i)=>`<tr><td class="strong">${m}</td><td class="num">${d.units[i].toLocaleString()}</td><td class="num">&#8377;${(d.revenue[i]/1e5).toFixed(1)}L</td><td class="num neg">&#8377;${(d.returns[i]/1e5).toFixed(1)}L</td><td class="num">&#8377;${(d.netRev[i]/1e5).toFixed(1)}L</td><td class="num">&#8377;${(d.expenses[i]/1e5).toFixed(1)}L</td><td class="num ${d.grossPL[i]>=0?'pos':'neg'}">${fmt(d.grossPL[i])}</td><td class="num ${d.netPL[i]>=0?'pos':'neg'}">${fmt(d.netPL[i])}</td></tr>`).join('')+`<tr style="background:rgba(59,130,246,.05)"><td class="strong">Total</td><td class="num strong">${tU.toLocaleString()}</td><td class="num strong">${fmt(tRev)}</td><td class="num neg">${fmt(tRet)}</td><td class="num strong">${fmt(tNR)}</td><td class="num">${fmt(tExp)}</td><td class="num ${tGPL>=0?'pos':'neg'}">${fmt(tGPL)}</td><td class="num pos strong">${fmt(tNPL)}</td></tr>`;
+}
+
+// Stock
+function buildStock(){
+  dc('cs-pie'); ci['cs-pie']=new Chart(document.getElementById('cs-pie'),{type:'doughnut',data:{labels:['Hoodie','Stickers','RTO','Half Sleeve','Oversized','Shirts','Sweat Shirt','Crop Top','Full Sleeve','Others'],datasets:[{data:[908210,358910,378010,203250,170850,53960,40425,39800,34680,129529],backgroundColor:['rgba(0,200,150,.9)','rgba(245,158,11,.9)','rgba(239,68,68,.9)','rgba(59,130,246,.9)','rgba(139,92,246,.9)','rgba(236,72,153,.9)','rgba(20,184,166,.9)','rgba(249,115,22,.9)','rgba(100,116,139,.9)','rgba(107,114,128,.7)'],borderWidth:0,hoverOffset:6}]},options:{responsive:true,maintainAspectRatio:false,cutout:'55%',plugins:{legend:{position:'bottom',labels:{boxWidth:10,padding:10,font:{size:10}}},tooltip:{callbacks:{label:c=>c.label+': &#8377;'+c.raw.toLocaleString('en-IN')}}}}});
+}
+
+// Nav
+function showPage(id,el){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  el.classList.add('active');
+  if(id==='amazon')buildAmazon();
+  else if(id==='website')buildWeb();
+  else if(id==='stock')buildStock();
+}
+
+// Init
+document.getElementById('lastUpdated').textContent='Updated '+new Date().toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'});
+buildOverview();
+</script>
+</body>
+</html>
